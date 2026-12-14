@@ -276,6 +276,32 @@ jobs:
       - name: Check the RDNA3 kernel encodings against llvm-mc
         run: make -C 00-engine/kernels/gfx1100 verify-isa
 
+  # Build the Arc B580 (Xe2) xe-ioctl bring-up and check the Xe2 kernel bytes
+  # against Intel IGA and the command buffer against Intel's generated Xe2
+  # command headers. No GPU needed: nothing here opens /dev/dri.
+  engine-xe2:
+    name: 00-engine xe2 (Arc B580) build, IGA ISA check and command check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm binutils g++ cmake make python3 git
+      - name: Build the xe2 test programs
+        run: make -C 00-engine/kernels/xe2
+      - name: Fetch Intel IGA and compute-runtime command headers
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/intel/intel-graphics-compiler "$RUNNER_TEMP/igc"
+          git -C "$RUNNER_TEMP/igc" sparse-checkout set visa/iga visa/include inc
+          cmake -S "$RUNNER_TEMP/igc/visa/iga" -B "$RUNNER_TEMP/iga" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/iga" -j"$(nproc)" --target IGA_EXE
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/intel/compute-runtime "$RUNNER_TEMP/cr"
+          git -C "$RUNNER_TEMP/cr" sparse-checkout set shared/source/generated/xe2_hpg_core
+      - name: Check Xe2 kernel bytes (IGA) and batch (Intel command headers)
+        run: make -C 00-engine/kernels/xe2 verify IGA="$RUNNER_TEMP/iga/IGAExe/iga64" CR_DIR="$RUNNER_TEMP/cr"
+
   # Fuzz the untrusted on-wire parsers (HTTP headers, chat JSON, DHCP options, and the 02 network
   # stack's frames and DHCP messages) with a
   # guard-page oracle: replay the committed corpus, then a short bounded libFuzzer run.

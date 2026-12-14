@@ -10,5 +10,6 @@ All hand-assembled GPU machine-code backends live here, organized by target GPU 
 | `sm89/` | NVIDIA Ada Lovelace (`RTX 4070`–`4090`, `L40S`) | — | **Help Wanted** (encoding base already in `tools/sass-toolchain/`) |
 | `sm120/` | NVIDIA Blackwell (`RTX 5080`–`5090`) | — | **Help Wanted** |
 | `rdna3/` | AMD RDNA 3 (`RX 7900 XTX` / `gfx1100`) | — | **Help Wanted** |
+| `xe2/` | Intel Arc B580 / B570 (`Xe2`, BMG-G21) | xe-ioctl driver + `hello` kernel ([`xe2/README.md`](xe2/README.md)) | **In progress** (bytes checked against Intel IGA and command headers; not yet run on hardware) |
 
 See [`../PORTING_GPU.md`](../PORTING_GPU.md) for how to contribute a new ISA kernel pack.

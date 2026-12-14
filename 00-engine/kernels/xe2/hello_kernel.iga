@@ -1,0 +1,22 @@
+// hello_kernel.iga - Xe2 (Battlemage) proof-of-life kernel, IGA syntax.
+// Assembled bytes live in hello_kernel.inc; `make verify-isa` re-assembles
+// this file with Intel IGA (-p=xe2 -Xauto-deps) and compares byte for byte.
+//
+// out[gid] = gid*3 + 0x1000, SIMD16, one thread per 16-wide workgroup
+// r0.1:ud = thread group id X ; r1.0:ud/r1.1:ud = out pointer lo/hi (inline data)
+mov (8|M0)   r10.0<1>:uw   0x76543210:v
+add (8|M0)   r10.8<1>:uw   r10.0<1;1,0>:uw  8:uw
+shl (1|M0)   r11.0<1>:ud   r0.1<0;1,0>:ud   4:ud
+add (16|M0)  r12.0<1>:ud   r10.0<1;1,0>:uw  r11.0<0;1,0>:ud
+mul (16|M0)  r13.0<1>:ud   r12.0<1;1,0>:ud  3:uw
+add (16|M0)  r13.0<1>:ud   r13.0<1;1,0>:ud  0x1000:ud
+shl (16|M0)  r14.0<1>:ud   r12.0<1;1,0>:ud  2:ud
+addc (16|M0) r15.0<1>:ud   r1.0<0;1,0>:ud   r14.0<1;1,0>:ud
+add (16|M0)  r16.0<1>:ud   r1.1<0;1,0>:ud   acc0.0<1;1,0>:ud
+mov (8|M0)   r20.0<2>:ud   r15.0<1;1,0>:ud
+mov (8|M8)   r21.0<2>:ud   r15.8<1;1,0>:ud
+mov (8|M0)   r20.1<2>:ud   r16.0<1;1,0>:ud
+mov (8|M8)   r21.1<2>:ud   r16.8<1;1,0>:ud
+store.ugm.d32.a64 (16|M0)  [r20:2]  r13:1
+mov (16|M0)  r127.0<1>:ud  r0.0<1;1,0>:ud
+send.gtwy (1|M0) null r127 null:0 0x0 0x02000010 {EOT}

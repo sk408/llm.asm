@@ -1,0 +1,43 @@
+// bw_kernel.iga - Xe2 read-bandwidth probe, SIMD16, one EU thread per group.
+// Lane l of group g reads 16 B (one d32x4 LSC load) at
+//   src + g*256 + l*16 + i*stride      for i in 0..iters-1
+// and stores the XOR of every dword it read to dst[g*16 + l], so the host
+// can check that each byte was really fetched.
+// Inline data: r1.0:uq src, r1.1:uq dst, r1.4:ud iters, r1.5:ud stride.
+mov (8|M0)   r10.0<1>:uw   0x76543210:v
+add (8|M0)   r10.8<1>:uw   r10.0<1;1,0>:uw  8:uw
+shl (1|M0)   r11.0<1>:ud   r0.1<0;1,0>:ud   8:ud
+shl (16|M0)  r12.0<1>:ud   r10.0<1;1,0>:uw  4:uw
+add (16|M0)  r12.0<1>:ud   r12.0<1;1,0>:ud  r11.0<0;1,0>:ud
+addc (16|M0) r14.0<1>:ud   r1.0<0;1,0>:ud   r12.0<1;1,0>:ud
+add (16|M0)  r15.0<1>:ud   r1.1<0;1,0>:ud   acc0.0<1;1,0>:ud
+mov (16|M0)  r40.0<1>:ud   0:ud
+mov (1|M0)   r16.0<1>:ud   r1.4<0;1,0>:ud
+LOOP:
+mov (8|M0)   r20.0<2>:ud   r14.0<1;1,0>:ud
+mov (8|M8)   r21.0<2>:ud   r14.8<1;1,0>:ud
+mov (8|M0)   r20.1<2>:ud   r15.0<1;1,0>:ud
+mov (8|M8)   r21.1<2>:ud   r15.8<1;1,0>:ud
+load.ugm.d32x4.a64 (16|M0)  r30:4  [r20:2]
+xor (16|M0)  r40.0<1>:ud   r40.0<1;1,0>:ud  r30.0<1;1,0>:ud
+xor (16|M0)  r40.0<1>:ud   r40.0<1;1,0>:ud  r31.0<1;1,0>:ud
+xor (16|M0)  r40.0<1>:ud   r40.0<1;1,0>:ud  r32.0<1;1,0>:ud
+xor (16|M0)  r40.0<1>:ud   r40.0<1;1,0>:ud  r33.0<1;1,0>:ud
+addc (16|M0) r14.0<1>:ud   r14.0<1;1,0>:ud  r1.5<0;1,0>:ud
+add (16|M0)  r15.0<1>:ud   r15.0<1;1,0>:ud  acc0.0<1;1,0>:ud
+add (1|M0)   r16.0<1>:d    r16.0<0;1,0>:d   -1:d
+cmp (1|M0)   (gt)f0.0  null<1>:d  r16.0<0;1,0>:d  0:d
+(W&f0.0) jmpi (1|M0) LOOP
+// out[group*16 + lane] = xor-sum (keeps the loads live)
+shl (1|M0)   r11.0<1>:ud   r0.1<0;1,0>:ud   6:ud
+shl (16|M0)  r12.0<1>:ud   r10.0<1;1,0>:uw  2:uw
+add (16|M0)  r12.0<1>:ud   r12.0<1;1,0>:ud  r11.0<0;1,0>:ud
+addc (16|M0) r14.0<1>:ud   r1.2<0;1,0>:ud   r12.0<1;1,0>:ud
+add (16|M0)  r15.0<1>:ud   r1.3<0;1,0>:ud   acc0.0<1;1,0>:ud
+mov (8|M0)   r20.0<2>:ud   r14.0<1;1,0>:ud
+mov (8|M8)   r21.0<2>:ud   r14.8<1;1,0>:ud
+mov (8|M0)   r20.1<2>:ud   r15.0<1;1,0>:ud
+mov (8|M8)   r21.1<2>:ud   r15.8<1;1,0>:ud
+store.ugm.d32.a64 (16|M0)  [r20:2]  r40:1
+mov (16|M0)  r127.0<1>:ud  r0.0<1;1,0>:ud
+send.gtwy (1|M0) null r127 null:0 0x0 0x02000010 {EOT}
