@@ -18,11 +18,11 @@ CR_DIR    ?= ../../../../compute-runtime
 XE_UAPI   ?= /usr/include
 CR_INL    := $(CR_DIR)/shared/source/generated/xe2_hpg_core/hw_cmds_generated_xe2_hpg_core.inl
 
-KERNELS   := hello_kernel
+KERNELS   := hello_kernel bw_kernel
 
-.PHONY: all clean test-hello verify verify-isa verify-cmds regen-kernels regen-consts
+.PHONY: all clean test-hello test-bw verify verify-isa verify-cmds regen-kernels regen-consts
 
-all: $(BUILD)/test_hello
+all: $(BUILD)/test_hello $(BUILD)/test_bw
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -35,6 +35,15 @@ $(BUILD)/test_hello.o: test_hello.asm xe2.inc xe_api.inc hello_kernel.inc | $(BU
 
 $(BUILD)/test_hello: $(BUILD)/xe.o $(BUILD)/test_hello.o
 	$(LD) $(LDFLAGS) -o $@ $^
+
+$(BUILD)/test_bw.o: test_bw.asm xe_api.inc bw_kernel.inc | $(BUILD)
+	$(NASM) $(NASMFLAGS) -o $@ $<
+
+$(BUILD)/test_bw: $(BUILD)/xe.o $(BUILD)/test_bw.o
+	$(LD) $(LDFLAGS) -o $@ $^
+
+test-bw: $(BUILD)/test_bw
+	$(BUILD)/test_bw
 
 test-hello: $(BUILD)/test_hello
 	$(BUILD)/test_hello

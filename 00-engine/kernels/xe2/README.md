@@ -13,6 +13,7 @@ hardware run is still to come.
 ```sh
 make                      # build/test_hello (static, ~9 KB)
 make test-hello           # M1 + M2 on the first xe device (./build/test_hello <n> for another)
+make test-bw              # GPU read bandwidth: 1 GiB VRAM vs 256 MiB system memory
 
 make verify IGA=/path/to/iga64 CR_DIR=/path/to/compute-runtime
                           # verify-isa + verify-cmds, no GPU needed
@@ -43,6 +44,13 @@ make verify IGA=/path/to/iga64 CR_DIR=/path/to/compute-runtime
 |---|---|---|---|
 | M1 | 256 work-items, 16 thread groups | system memory | `out[gid] == gid*3 + 0x1000` for all |
 | M2 | 65 536 work-items, 4 096 thread groups | VRAM (read back through the BAR) | same |
+
+`test_bw` runs `bw_kernel`: 8192 SIMD16 threads, each lane looping over
+16 B LSC loads (`load.ugm.d32x4.a64`) with a uniform `jmpi` loop. It reads
+every byte of a 1 GiB VRAM buffer and a 256 MiB system-memory buffer. Each
+lane XORs what it read, and the host checks all 131 072 lane XORs against the
+fill pattern before it trusts the timing (best of 5, wall clock around
+exec + user-fence wait). The B580's spec sheet gives 456 GB/s for VRAM.
 
 ## Kernel ABI (no hardware local IDs)
 
@@ -79,8 +87,8 @@ defaults to `NORMAL (2)`, not 0, and that is now encoded.
 
 ## Roadmap
 
-1. **M1/M2 on hardware** (this directory).
-2. Bandwidth probe (VRAM vs system memory) and a Q8_0 GEMV, exact against the CPU.
+1. **M1/M2 on hardware** (this directory), then the bandwidth probe.
+2. A Q8_0 GEMV, exact against the CPU.
 3. K-quant GEMVs, RMSNorm, RoPE, attention, SwiGLU, argmax, like the RDNA2 pack.
 4. `asm-llm-xe2`: the `sm86/dense` host linked with an Xe2 `gpu_model.asm`.
 5. Bare-metal: a `baremetal/drivers/intel_xe2/` HAL (GuC/HuC load, GGTT/PPGTT,
