@@ -153,7 +153,7 @@ curl -N http://127.0.0.1:8080/v1/chat/completions \
 | `nvidia-gk210` | **Tesla K80** | `sm37` | — | — (kernel pack and host programs build; no driver path yet) | **In progress** ([`kernels/sm37/`](kernels/sm37/README.md)) |
 | `nvidia-gb20x` | **RTX 5090 / 5080** | `sm120` | — | Verified (RTX 5090, `asm-llm-gpu`) | **Bare-metal Help Wanted** |
 | `amd-rdna3` | **RX 7900 XTX / XT (`gfx1100`)** | `rdna3` | — | — | **Help Wanted** |
-| `intel-xe` | **Intel Arc (`Xe-HPG`)** | `xe` | — | — | **Help Wanted** |
+| `intel-xe2` | **Intel Arc B580 / B570 (`Xe2`, BMG-G21)** | `xe2` | — | Bring-up: xe-ioctl driver + hello kernel, checked offline ([`kernels/xe2/`](kernels/xe2/README.md)) | **In progress** (not yet run on hardware) |
 
 Want to boot `llm.asm` on your RTX 4090, RTX 5090, AMD RDNA3, or Intel Arc?  
 Read **[`PORTING_GPU.md`](PORTING_GPU.md)** — adding a new GPU family only requires implementing 1 target manifest, 8 HAL functions in `baremetal/drivers/<vendor_arch>/`, and an ISA kernel pack under `kernels/<isa>/`. The entire UEFI boot loader, >4 GiB BlockIO GGUF streamer, auto-VRAM context sizer, and `1280x800` TUI + `nvtop` HUD work out of the box.
